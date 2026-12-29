@@ -131,14 +131,25 @@ def modelar_ciudades(datos_por_ciudad):
 resultados = modelar_ciudades(datos_por_ciudad)
 
 # ---------- 5. VISUALIZACIÓN ----------
+
 st.subheader(" Top ciudades")
+
+if not resultados:
+    st.error("No se modeló ninguna ciudad. Revisa los warnings de arriba.")
+    st.stop()
+
 df_res = pd.DataFrame([
     {k: v for k, v in r.items() if k not in ('predicciones_semanales', 'serie_temporal')}
     for r in resultados.values()
-]).sort_values('prediccion_2026', ascending=False)
+])
+
+if 'prediccion_2026' not in df_res.columns:
+    st.error(f"Columnas inesperadas: {list(df_res.columns)}")
+    st.stop()
+
+df_res = df_res.sort_values('prediccion_2026', ascending=False)
 st.dataframe(df_res, use_container_width=True)
 
-# Gráfico con st.pyplot
 import matplotlib.pyplot as plt
 fig, ax = plt.subplots()
 ax.hist(df_res['crecimiento_25_26'].dropna(), bins=40)
