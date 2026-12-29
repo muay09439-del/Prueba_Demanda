@@ -1,5 +1,4 @@
-﻿librerias usadas para Demanda
-streamlit
+﻿streamlit
 pandas
 numpy
 statsmodels
