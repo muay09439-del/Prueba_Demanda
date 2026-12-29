@@ -72,24 +72,16 @@ def agrupar_ciudades(df, fila_anos, fila_enc):
         if ciudad not in datos_por_ciudad:
             datos_por_ciudad[ciudad] = {
                 'estado': estado, 'codigos': [],
-                **{f'df_{a}': pd.Series([0.0]*52) for a in (2023, 2024, 2025)}
+                'df_23': pd.Series([0.0]*52),
+                'df_24': pd.Series([0.0]*52),
+                'df_25': pd.Series([0.0]*52),
             }
         datos_por_ciudad[ciudad]['codigos'].append(df.iloc[idx, 0])
-        for a in (2023, 2024, 2025):
-            datos_por_ciudad[ciudad][f'df_{a}'] += series[a]
+        datos_por_ciudad[ciudad]['df_23'] += series[2023]
+        datos_por_ciudad[ciudad]['df_24'] += series[2024]
+        datos_por_ciudad[ciudad]['df_25'] += series[2025]
 
     return datos_por_ciudad
-
-def _limpiar_valor(v):
-    if pd.isna(v): return 0.0
-    if isinstance(v, str):
-        v = v.replace(',', '').replace(' ', '').replace('$', '').strip()
-        try: v = float(v)
-        except: return 0.0
-    return float(v) if v > 0 else 0.0
-
-datos_por_ciudad = agrupar_ciudades(df_demanda, fila_anos, fila_enc)
-st.success(f" {len(datos_por_ciudad)} ciudades con datos")
 
 # ---------- 4. MODELADO (UNA sola vez, cacheado) ----------
 @st.cache_data
