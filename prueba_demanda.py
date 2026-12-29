@@ -82,6 +82,8 @@ def agrupar_ciudades(df, fila_anos, fila_enc):
         datos_por_ciudad[ciudad]['df_25'] += series[2025]
 
     return datos_por_ciudad
+datos_por_ciudad = agrupar_ciudades(df_demanda, fila_anos, fila_enc)
+st.success(f" {len(datos_por_ciudad)} ciudades con datos")
 
 # ---------- 4. MODELADO (UNA sola vez, cacheado) ----------
 @st.cache_data
