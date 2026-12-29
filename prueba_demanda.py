@@ -44,6 +44,14 @@ fila_anos, fila_enc = detectar_estructura(df_demanda)
 st.write(f" Años en fila {fila_anos}, encabezados en fila {fila_enc}")
 
 # ---------- 3. AGRUPAR CIUDADES (vectorizado, cacheado) ----------
+def _limpiar_valor(v):
+    if pd.isna(v): return 0.0
+    if isinstance(v, str):
+        v = v.replace(',', '').replace(' ', '').replace('$', '').strip()
+        try: v = float(v)
+        except: return 0.0
+    return float(v) if v > 0 else 0.0
+    
 @st.cache_data
 def agrupar_ciudades(df, fila_anos, fila_enc):
     columnas_por_ano = {2023: [], 2024: [], 2025: []}
