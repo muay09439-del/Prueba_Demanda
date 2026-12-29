@@ -1,0 +1,5 @@
+﻿librerias usadas para Demanda
+streamlit
+pandas
+numpy
+statsmodels
