@@ -18,7 +18,7 @@ st.title(" Pronóstico de Demanda 2026")
 def cargar_excel(archivo):
     return pd.read_excel(archivo, header=None)
 
-archivo = st.file_uploader("demanda_23_25.xlsx", type=["xlsx"])
+archivo = st.file_uploader("sube archivo", type=["xlsx"])
 if not archivo:
     st.info("Sube el archivo para comenzar")
     st.stop()
