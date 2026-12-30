@@ -149,7 +149,7 @@ if 'prediccion_2026' not in df_res.columns:
     st.error(f"Columnas inesperadas: {list(df_res.columns)}")
     st.stop()
 
-df_res = df_res.sort_values('prediccion_2026', ascending=False)
+df_res = df_res.sort_values('prediccion_2026', ascending=True)
 st.dataframe(df_res, use_container_width=True)
 
 import matplotlib.pyplot as plt
