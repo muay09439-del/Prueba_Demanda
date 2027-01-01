@@ -1,14 +1,8 @@
-# -*- coding: utf-8 -*-
-"""
-Created on Tue Dec 29 15:07:49 2026
-
-@author: juan_munoz
-"""
-
 import streamlit as st
 import pandas as pd
 import numpy as np
 from statsmodels.tsa.holtwinters import ExponentialSmoothing
+from sklearn.metrics import mean_absolute_error
 
 st.set_page_config(page_title="Pronóstico Demanda 2026", layout="wide")
 st.title(" Pronóstico de Demanda 2026")
@@ -113,6 +107,28 @@ def modelar_ciudades(datos_por_ciudad):
             pred_log = modelo.forecast(52)
             pred = np.exp(np.maximum(pred_log.values, 0))
             total_2026 = float(pred.sum())
+            
+            #obtener fitvalues en log
+            fit_val_log = modelo.fittedvalues
+            fit_clean = fit_val_log.dropna()
+            
+            #des-transforma
+            fit_val = np.exp(np.maximum(fit_clean, 0))
+            
+            #alinear fechas para calcular residuos
+            fechas_comunes = fit_val.index.intersection(serie.index)
+            reales_alineado = serie[fechas_comunes]
+            fitted_alineado = fit_val[fechas_comunes]
+            
+            #calcular residuo en escala original
+            residuo = reales_alineado.values - fitted_alineado.values
+            
+            #calcular metricas 
+            mae = np.mean(np.abs(residuo))
+            rmse = np.sqrt(np.mean(residuo**2))
+            denominador = (np.abs(reales_alineado.values)+np.abs(fitted_alineado.values))/2
+            smape = np.mean(np.abs(residuo)/ (denominador+1e-6))*100
+            
 
             resultados[ciudad] = {
                 'ciudad': ciudad, 'estado': datos['estado'],
@@ -124,6 +140,10 @@ def modelar_ciudades(datos_por_ciudad):
                 'crecimiento_25_26': ((total_2026 - datos['df_25'].sum()) / datos['df_25'].sum() * 100) if datos['df_25'].sum() > 0 else 0,
                 'predicciones_semanales': pred,
                 'serie_temporal': serie,
+                'mae': mae,
+                'rmse': rmse,
+                'smape': smape,
+                'fitted_values':fit_val
             }
         except Exception as e:
             st.warning(f" {ciudad}: {e}")
@@ -131,6 +151,30 @@ def modelar_ciudades(datos_por_ciudad):
     return resultados
 
 resultados = modelar_ciudades(datos_por_ciudad)
+
+
+#----------- 5. AGREGAR METRICA GLOBAL-----------
+
+df_m = pd.DataFrame([{
+    'ciudad': v['ciudad'], 'estado': v['estado'], 'total_2025': v['total_2025'], 
+    'smape': v['smape'], 'mae': v['mae'], 'rmse': v['rmse']}
+    for v in resultados.values(
+            )])
+
+#smape global
+smape_global = (df_m['smape'] * df_m['total_2025']).sum()/df_m['total_2025'].sum()
+
+col1= st.columns(1)
+
+with col1:
+    with st.container(border=True):
+        st.metric(
+            label = "sMAPE del modelo",
+            value = f"{smape_global:.1f}%",
+            delta = "bueno" if smape_global < 20 else "revisar",
+            delta_color = "normal" if smape_global < 20 else "inverse"
+            )
+
 
 # ---------- 5. VISUALIZACIÓN ----------
 
@@ -149,11 +193,14 @@ if 'prediccion_2026' not in df_res.columns:
     st.error(f"Columnas inesperadas: {list(df_res.columns)}")
     st.stop()
 
-df_res = df_res.sort_values('prediccion_2026', ascending=True)
+df_res = df_res.sort_values('prediccion_2026', ascending=False)
 st.dataframe(df_res, use_container_width=True)
 
-import matplotlib.pyplot as plt
-fig, ax = plt.subplots()
-ax.hist(df_res['crecimiento_25_26'].dropna(), bins=40)
-ax.set_title("Distribución de crecimiento 2025→2026")
-st.pyplot(fig)
+#import matplotlib.pyplot as plt
+st.subheader(" Prediccion de crecimiento lineal ")
+st.line_char(df_res['crecimiento_25_26'].dropna(), bins = 45)
+
+#fig, ax = plt.subplots()
+#ax.hist(df_res['crecimiento_25_26'].dropna(), bins=40)
+#ax.set_title("Distribución de crecimiento 2025→2026")
+#st.pyplot(fig)
