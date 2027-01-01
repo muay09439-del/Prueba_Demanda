@@ -198,12 +198,15 @@ st.dataframe(df_res, use_container_width=True)
 
 #import matplotlib.pyplot as plt
 st.subheader(" Prediccion de crecimiento lineal ")
-serie_crecimiento = (
-    df_res[["ciudad", "crecimiento_25_26"]].dropna()
-.sort_values("crecimiento_25_26")
-.set_index("ciudad")["crecimiento_25_26"]
-)
-st.line_chart(serie_crecimiento)
+
+ciudad_sel = st.selectbox("Elige una ciudad", sorted(resultados.keys()))
+v = resultados[ciudad_sel]
+
+semanas = list(range(1, 53))
+pred_2026 = pd.Series(v['predicciones_semanales'].values, index=semanas)
+pred_2026.index.name = "Semana"
+
+st.line_chart(pred_2026)
 
 #fig, ax = plt.subplots()
 #ax.hist(df_res['crecimiento_25_26'].dropna(), bins=40)
