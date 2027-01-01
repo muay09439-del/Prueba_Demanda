@@ -164,7 +164,7 @@ df_m = pd.DataFrame([{
 #smape global
 smape_global = (df_m['smape'] * df_m['total_2025']).sum()/df_m['total_2025'].sum()
 
-col1= st.columns(1)
+col1, = st.columns(1)
 
 with col1:
     with st.container(border=True):
@@ -185,7 +185,7 @@ if not resultados:
     st.stop()
 
 df_res = pd.DataFrame([
-    {k: v for k, v in r.items() if k not in ('predicciones_semanales', 'serie_temporal')}
+    {k: v for k, v in r.items() if k not in ('predicciones_semanales', 'serie_temporal','fitted_values')}
     for r in resultados.values()
 ])
 
@@ -198,7 +198,12 @@ st.dataframe(df_res, use_container_width=True)
 
 #import matplotlib.pyplot as plt
 st.subheader(" Prediccion de crecimiento lineal ")
-st.line_char(df_res['crecimiento_25_26'].dropna(), bins = 45)
+serie_crecimiento = (
+    df_res[["ciudad", "crecimiento_25_26"]].dropna()
+.sort_values("crecimiento_25_26")
+.set_index("ciudad")["crecimiento_25_26"]
+)
+st.line_chart(serie_crecimiento)
 
 #fig, ax = plt.subplots()
 #ax.hist(df_res['crecimiento_25_26'].dropna(), bins=40)
