@@ -203,7 +203,7 @@ ciudad_sel = st.selectbox("Elige una ciudad", sorted(resultados.keys()))
 v = resultados[ciudad_sel]
 
 semanas = list(range(1, 53))
-pred_2026 = pd.Series(v['predicciones_semanales'].values, index=semanas)
+pred_2026 = pd.Series(np.asarray(v['predicciones_semanales']).ravel(), index=semanas)
 pred_2026.index.name = "Semana"
 
 st.line_chart(pred_2026)
