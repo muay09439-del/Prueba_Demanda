@@ -208,6 +208,21 @@ pred_2026.index.name = "Semana"
 
 st.line_chart(pred_2026)
 
+# Sumar predicciones semanales de todas las ciudades
+pred_total = None
+for v in resultados.values():
+    arr = np.asarray(v['predicciones_semanales']).ravel()
+    if pred_total is None:
+        pred_total = arr.copy()
+    else:
+        pred_total = pred_total + arr
+
+semanas = list(range(1, 53))
+serie_general = pd.Series(pred_total, index=semanas)
+serie_general.index.name = "Semana"
+
+st.line_chart(serie_general)
+
 #fig, ax = plt.subplots()
 #ax.hist(df_res['crecimiento_25_26'].dropna(), bins=40)
 #ax.set_title("Distribución de crecimiento 2025→2026")
