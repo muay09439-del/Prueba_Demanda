@@ -231,6 +231,78 @@ serie_general.index.name = "Semana"
 
 st.line_chart(serie_general)
 
+# ---------- 8. SIMULACIÓN MONTE CARLO (DISTRIBUCIÓN DE RESULTADOS) ----------
+
+st.subheader("🎲 Simulación de escenarios 2026 (Monte Carlo)")
+
+# 1. Meta (target) editable
+total_2026_base = sum(v['prediccion_2026'] for v in resultados.values())
+target = st.number_input(
+    "Meta de ingresos/demanda 2026 ($)",
+    value=float(total_2026_base),
+    step=1_000_000.0,
+    format="%.0f"
+)
+
+# 2. Estimar incertidumbre a partir del sMAPE global
+# Usamos el sMAPE como proxy del coeficiente de variación (CV)
+cv = smape_global / 100.0  # ej. 9.6% → 0.096
+
+# 3. Simular 10,000 escenarios (log-normal para positivos y sesgados)
+n_sim = 10000
+np.random.seed(42)  # reproducibilidad
+# log-normal con media = total_2026_base y CV = cv
+sigma = np.sqrt(np.log(1 + cv**2))
+mu = np.log(total_2026_base) - sigma**2 / 2
+escenarios = np.random.lognormal(mean=mu, sigma=sigma, size=n_sim)
+
+# 4. Probabilidad de superar la meta
+pct_above = (escenarios >= target).mean() * 100
+
+st.write(f"**Probabilidad de superar la meta ({target:,.0f}): {pct_above:.0f}%**")
+
+# 5. Gráfico estilo dashboard
+fig, ax = plt.subplots(figsize=(10, 5))
+
+# Histograma dividido en dos colores
+bins = np.linspace(escenarios.min(), escenarios.max(), 40)
+counts, edges, patches = ax.hist(escenarios, bins=bins, edgecolor='black', alpha=0.9)
+
+# Pintar barras: naranja si supera target, gris si no
+for patch, left_edge in zip(patches, edges[:-1]):
+    if left_edge >= target:
+        patch.set_facecolor('#ff7f0e')  # naranja
+    else:
+        patch.set_facecolor('#555555')  # gris
+
+# Línea vertical del target
+ax.axvline(target, color='white', linestyle='--', linewidth=2)
+ax.text(target, ax.get_ylim()[1]*0.95, f" Target {target/1e6:.2f}M",
+        color='white', fontsize=10, fontweight='bold')
+
+# Etiquetas
+ax.set_xlabel("Ingresos / Demanda 2026")
+ax.set_ylabel("Número de escenarios simulados")
+ax.set_title(f"Resultados simulados 2026 — {pct_above:.0f}% superan la meta")
+ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, p: f"${x/1e6:.2f}M"))
+
+# Leyenda manual
+from matplotlib.patches import Patch
+legend_elements = [
+    Patch(facecolor='#ff7f0e', label='Above target'),
+    Patch(facecolor='#555555', label='Below target'),
+]
+ax.legend(handles=legend_elements, loc='upper right')
+
+st.pyplot(fig)
+
+# 6. Percentiles clave (opcional)
+p10, p50, p90 = np.percentile(escenarios, [10, 50, 90])
+c1, c2, c3 = st.columns(3)
+c1.metric("P10 (pesimista)", f"{p10:,.0f}")
+c2.metric("P50 (mediana)", f"{p50:,.0f}")
+c3.metric("P90 (optimista)", f"{p90:,.0f}")
+
 #fig, ax = plt.subplots()
 #ax.hist(df_res['crecimiento_25_26'].dropna(), bins=40)
 #ax.set_title("Distribución de crecimiento 2025→2026")
