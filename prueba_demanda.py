@@ -232,79 +232,104 @@ serie_general.index.name = "Semana"
 
 st.line_chart(serie_general)
 
-# ---------- 8. SIMULACIÓN MONTE CARLO (DISTRIBUCIÓN DE RESULTADOS) ----------
+# ---------- 9. SIMULACIÓN MONTE CARLO ESTILO DASHBOARD OSCURO ----------
 
-st.subheader("🎲 Simulación de escenarios 2026 (Monte Carlo)")
+import plotly.graph_objects as go
 
-# 1. Meta (target) editable
+st.subheader("🎲 Season revenue outcomes")
+
+# 1. Total base proyectado y meta (target)
 total_2026_base = sum(v['prediccion_2026'] for v in resultados.values())
+
 target = st.number_input(
-    "Meta de ingresos/demanda 2026 ($)",
+    "Target 2026 ($)",
     value=float(total_2026_base),
-    step=1_000_000.0,
+    step=100_000.0,
     format="%.0f"
 )
 
-# 2. Estimar incertidumbre a partir del sMAPE global
-# Usamos el sMAPE como proxy del coeficiente de variación (CV)
-cv = smape_global / 100.0  # ej. 9.6% → 0.096
-
-# 3. Simular 10,000 escenarios (log-normal para positivos y sesgados)
-n_sim = 10000
-np.random.seed(42)  # reproducibilidad
-# log-normal con media = total_2026_base y CV = cv
+# 2. Incertidumbre basada en tu sMAPE global (ej. 9.6% -> 0.096)
+cv = smape_global / 100.0
 sigma = np.sqrt(np.log(1 + cv**2))
-mu = np.log(total_2026_base) - sigma**2 / 2
+mu = np.log(max(total_2026_base, 1)) - sigma**2 / 2
+
+# 3. Simular 10,000 escenarios (log-normal para demanda positiva y sesgada)
+np.random.seed(42)
+n_sim = 10000
 escenarios = np.random.lognormal(mean=mu, sigma=sigma, size=n_sim)
 
 # 4. Probabilidad de superar la meta
 pct_above = (escenarios >= target).mean() * 100
 
-st.write(f"**Probabilidad de superar la meta ({target:,.0f}): {pct_above:.0f}%**")
+st.caption(f"{pct_above:.0f}% of simulated seasons reach the ${target/1e6:.2f}M target")
 
-# 5. Gráfico estilo dashboard
-fig, ax = plt.subplots(figsize=(10, 5))
+# 5. Separar en dos grupos para pintar gris vs naranja
+below = escenarios[escenarios < target]
+above = escenarios[escenarios >= target]
 
-# Histograma dividido en dos colores
-bins = np.linspace(escenarios.min(), escenarios.max(), 40)
-counts, edges, patches = ax.hist(escenarios, bins=bins, edgecolor='black', alpha=0.9)
+fig = go.Figure()
 
-# Pintar barras: naranja si supera target, gris si no
-for patch, left_edge in zip(patches, edges[:-1]):
-    if left_edge >= target:
-        patch.set_facecolor('#ff7f0e')  # naranja
-    else:
-        patch.set_facecolor('#555555')  # gris
+# Histograma gris (below target)
+fig.add_trace(go.Histogram(
+    x=below,
+    name='Below target',
+    marker_color='#6b6b6b',
+    opacity=0.85,
+    nbinsx=35
+))
+
+# Histograma naranja (above target)
+fig.add_trace(go.Histogram(
+    x=above,
+    name='Above target',
+    marker_color='#f37021',
+    opacity=0.95,
+    nbinsx=35
+))
 
 # Línea vertical del target
-ax.axvline(target, color='white', linestyle='--', linewidth=2)
-ax.text(target, ax.get_ylim()[1]*0.95, f" Target {target/1e6:.2f}M",
-        color='white', fontsize=10, fontweight='bold')
+fig.add_vline(
+    x=target,
+    line_width=2,
+    line_dash="dash",
+    line_color="white",
+    annotation_text=f"Target ${target/1e6:.2f}M",
+    annotation_position="top",
+    annotation_font_color="white"
+)
 
-# Etiquetas
-ax.set_xlabel("Ingresos / Demanda 2026")
-ax.set_ylabel("Número de escenarios simulados")
-ax.set_title(f"Resultados simulados 2026 — {pct_above:.0f}% superan la meta")
-ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, p: f"${x/1e6:.2f}M"))
+# Diseño oscuro tipo dashboard
+fig.update_layout(
+    barmode='overlay',
+    template='plotly_dark',
+    paper_bgcolor='#141414',
+    plot_bgcolor='#141414',
+    font=dict(color='#e0e0e0'),
+    showlegend=True,
+    legend=dict(
+        orientation="h",
+        yanchor="bottom",
+        y=1.08,
+        xanchor="right",
+        x=1,
+        bgcolor='rgba(0,0,0,0)'
+    ),
+    xaxis=dict(
+        title="",
+        showgrid=False,
+        zeroline=False,
+        tickprefix="$",
+        tickformat=".2s",   # muestra $2.57M, $3.11M...
+        tickfont=dict(color='#a0a0a0')
+    ),
+    yaxis=dict(
+        title="",
+        showgrid=False,
+        zeroline=False,
+        showticklabels=False  # oculta números del eje Y como en la imagen
+    ),
+    margin=dict(l=20, r=20, t=50, b=40),
+    height=380
+)
 
-# Leyenda manual
-from matplotlib.patches import Patch
-legend_elements = [
-    Patch(facecolor='#ff7f0e', label='Above target'),
-    Patch(facecolor='#555555', label='Below target'),
-]
-ax.legend(handles=legend_elements, loc='upper right')
-
-st.pyplot(fig)
-
-# 6. Percentiles clave (opcional)
-p10, p50, p90 = np.percentile(escenarios, [10, 50, 90])
-c1, c2, c3 = st.columns(3)
-c1.metric("P10 (pesimista)", f"{p10:,.0f}")
-c2.metric("P50 (mediana)", f"{p50:,.0f}")
-c3.metric("P90 (optimista)", f"{p90:,.0f}")
-
-#fig, ax = plt.subplots()
-#ax.hist(df_res['crecimiento_25_26'].dropna(), bins=40)
-#ax.set_title("Distribución de crecimiento 2025→2026")
-#st.pyplot(fig)
+st.plotly_chart(fig, use_container_width=True)
