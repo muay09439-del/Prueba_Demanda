@@ -102,9 +102,12 @@ def modelar_ciudades(datos_por_ciudad):
             serie = serie.replace(0, np.nan).interpolate().fillna(0)
             serie_log = np.log(serie.clip(lower=1e-9))
 
-            modelo = ExponentialSmoothing(serie_log, trend='add', seasonal='add',
+            modelo = ExponentialSmoothing(serie_log, trend='add', seasonal='add', damped_trend = True,
                                           seasonal_periods=52).fit()
             pred_log = modelo.forecast(52)
+              # ← NUEVO: limitar a 1.5x el máximo histórico
+            max_log_historico = np.log(serie.max() * 1.5 + 1)
+            pred_log_clipped = np.clip(pred_log.values, 0, max_log_historico)
             pred = np.exp(np.maximum(pred_log.values, 0))
             total_2026 = float(pred.sum())
             
