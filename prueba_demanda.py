@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 from statsmodels.tsa.holtwinters import ExponentialSmoothing
+import matplotlib.pyplot as plt
 #from sklearn.metrics import mean_absolute_error
 
 st.set_page_config(page_title="Pronóstico Demanda 2026", layout="wide")
