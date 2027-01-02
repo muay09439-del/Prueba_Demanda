@@ -212,16 +212,21 @@ pred_2026.index.name = "Semana"
 st.line_chart(pred_2026)
 
 # Sumar predicciones semanales de todas las ciudades
+# Sumar predicciones de todas las ciudades
 pred_total = None
 for v in resultados.values():
     arr = np.asarray(v['predicciones_semanales']).ravel()
-    if pred_total is None:
-        pred_total = arr.copy()
-    else:
-        pred_total = pred_total + arr
+    pred_total = arr.copy() if pred_total is None else pred_total + arr
 
-semanas = list(range(1, 53))
-serie_general = pd.Series(pred_total, index=semanas)
+# Selector de rango de semanas
+sem_inicio, sem_fin = st.slider(
+    "Selecciona el rango de semanas",
+    min_value=1, max_value=52, value=(1, 52)
+)
+
+# Filtrar por rango
+semanas = list(range(sem_inicio, sem_fin + 1))
+serie_general = pd.Series(pred_total[sem_inicio-1:sem_fin], index=semanas)
 serie_general.index.name = "Semana"
 
 st.line_chart(serie_general)
